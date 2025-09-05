@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dairy Sensor ROI Calculator</title>
+    <style>
+        :root {
+            --primary: #4338ca;
+            --primary-dark: #312e81;
+            --primary-light: #6366f1;
+            --accent: #8b5cf6;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --dark: #1e293b;
+            --gray: #64748b;
+            --light-gray: #f1f5f9;
+            --white: #ffffff;
+            --shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            --shadow-lg: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: var(--dark);
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><rect width="100" height="100" fill="none"/><circle cx="50" cy="50" r="40" stroke="%23ffffff" stroke-width="0.5" fill="none" opacity="0.1"/></svg>');
+            background-size: 100px 100px;
+            pointer-events: none;
+            opacity: 0.3;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+            animation: fadeInDown 0.6s ease;
+        }
+
+        .header h1 {
+            font-size: 3em;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            margin-bottom: 10px;
+            text-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.95;
+        }
+
+        .language-bar {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 30px;
+            animation: fadeIn 0.8s ease 0.2s both;
+        }
+
+        .lang-btn {
+            padding: 8px 20px;
+            background: rgba(255,255,255,0.2);
+            border: 1px solid rgba(255,255,255,0.3);
+            border-radius: 25px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            backdrop-filter: blur(10px);
+        }
+
+        .lang-btn:hover {
+            background: rgba(255,255,255,0.3);
+            transform: translateY(-2px);
+        }
+
+        .lang-btn.active {
+            background: white;
+            color: var(--primary);
+            box-shadow: var(--shadow);
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 25px;
+            box-shadow: var(--shadow);
+            transition: all 0.3s ease;
+            animation: fadeInUp 0.6s ease both;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .card-icon {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, var(--primary-light), var(--accent));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 24px;
+            margin-bottom: 15px;
+        }
+
+        .card h3 {
+            font-size: 1.1em;
+            color: var(--dark);
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+
+        .input-group {
+            margin-bottom: 18px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 500;
+            color: var(--gray);
+            font-size: 0.85em;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        input[type="number"], select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid var(--light-gray);
+            border-radius: 10px;
+            font-size: 1em;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        input[type="number"]:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(67, 56, 202, 0.1);
+        }
+
+        input[type="number"]:hover, select:hover {
+            border-color: var(--primary-light);
+        }
+
+        .info-text {
+            font-size: 0.75em;
+            color: var(--gray);
+            margin-top: 4px;
+            font-style: italic;
+        }
+
+        .results {
+            grid-column: 1 / -1;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            color: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: var(--shadow-lg);
+            animation: fadeInUp 0.8s ease 0.4s both;
+        }
+
+        .results-header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .results-header h2 {
+            font-size: 2.5em;
+            font-weight: 800;
+            margin-bottom: 10px;
+        }
+
+        .metrics-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+
+        .metric-card {
+            background: rgba(255,255,255,0.15);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .metric-card:hover {
+            transform: scale(1.05);
+            background: rgba(255,255,255,0.2);
+        }
+
+        .metric-value {
+            font-size: 1.8em;
+            font-weight: 700;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        .metric-label {
+            font-size: 0.85em;
+            opacity: 0.9;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .roi-display {
+            background: white;
+            color: var(--dark);
+            padding: 40px;
+            border-radius: 16px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .roi-display::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(139, 92, 246, 0.05) 0%, transparent 70%);
+            animation: rotate 30s linear infinite;
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .roi-percentage {
+            font-size: 5em;
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin: 20px 0;
+            position: relative;
+            z-index: 1;
+        }
+
+        .roi-subtitle {
+            font-size: 1.2em;
+            color: var(--gray);
+            margin-bottom: 30px;
+        }
+
+        .roi-details {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        .roi-detail {
+            padding: 15px;
+            background: var(--light-gray);
+            border-radius: 10px;
+        }
+
+        .roi-detail-label {
+            font-size: 0.85em;
+            color: var(--gray);
+            margin-bottom: 5px;
+        }
+
+        .roi-detail-value {
+            font-size: 1.5em;
+            font-weight: 700;
+            color: var(--dark);
+        }
+
+        .positive { color: var(--success); }
+        .negative { color: var(--danger); }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (max-width: 1024px) {
+            .main-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .roi-percentage {
+                font-size: 3.5em;
+            }
+            
+            .metrics-container {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        .input-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        @media (max-width: 480px) {
+            .input-row {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 data-lang="title">Dairy Sensor ROI Calculator</h1>
+            <p data-lang="subtitle">Advanced Financial Analysis for Nigerian Dairy Farms</p>
+        </div>
+
+        <div class="language-bar">
+            <button class="lang-btn active" onclick="setLanguage('en')">English</button>
+            <button class="lang-btn" onclick="setLanguage('ha')">Hausa</button>
+            <button class="lang-btn" onclick="setLanguage('yo')">Yoruba</button>
+            <button class="lang-btn" onclick="setLanguage('ig')">Igbo</button>
+            <button class="lang-btn" onclick="setLanguage('ff')">Fulfulde</button>
+        </div>
+
+        <div class="main-grid">
+            <!-- Farm Configuration -->
+            <div class="card" style="animation-delay: 0.1s;">
+                <div class="card-icon">▦</div>
+                <h3 data-lang="farmSetup">Farm Configuration</h3>
+                <div class="input-group">
+                    <label data-lang="numCows">Number of Cows</label>
+                    <input type="number" id="numCows" value="60" min="1">
+                </div>
+                <div class="input-group">
+                    <label data-lang="dailyYield">Daily Yield (L/cow)</label>
+                    <input type="number" id="dailyYield" value="4.5" min="0.5" step="0.5">
+                    <div class="info-text" data-lang="yieldInfo">Bunaji: ~1L, Crossbred: ~4.5L</div>
+                </div>
+                <div class="input-group">
+                    <label data-lang="milkPrice">Milk Price (₦/L)</label>
+                    <input type="number" id="milkPrice" value="600" min="100" step="50">
+                    <div class="info-text" data-lang="priceRange">Market: ₦300-1,500</div>
+                </div>
+                <div class="input-group">
+                    <label data-lang="exchangeRate">Exchange Rate (₦/$)</label>
+                    <input type="number" id="exchangeRate" value="1530" min="100">
+                </div>
+            </div>
+
+            <!-- Sensor Investment -->
+            <div class="card" style="animation-delay: 0.2s;">
+                <div class="card-icon">◈</div>
+                <h3 data-lang="sensorInvestment">Sensor Investment</h3>
+                <div class="input-group">
+                    <label data-lang="sensorCost">Sensor Cost ($/unit)</label>
+                    <input type="number" id="sensorCost" value="500" min="100">
+                </div>
+                <div class="input-group">
+                    <label data-lang="upfrontPayment">Upfront Payment ($/unit)</label>
+                    <input type="number" id="upfrontPayment" value="100" min="0">
+                </div>
+                <div class="input-group">
+                    <label data-lang="financingPeriod">Financing Period (months)</label>
+                    <input type="number" id="financingMonths" value="36" min="1">
+                </div>
+                <div class="input-group">
+                    <label data-lang="interestRate">Interest Rate (%/year)</label>
+                    <input type="number" id="interestRate" value="0" min="0" max="50" step="0.5">
+                </div>
+            </div>
+
+            <!-- Expected Benefits -->
+            <div class="card" style="animation-delay: 0.3s;">
+                <div class="card-icon">↗</div>
+                <h3 data-lang="expectedBenefits">Expected Improvements</h3>
+                <div class="input-group">
+                    <label data-lang="yieldIncrease">Yield Increase (%)</label>
+                    <input type="number" id="yieldIncrease" value="10" min="0" max="50">
+                </div>
+                <div class="input-group">
+                    <label data-lang="healthReduction">Health Cost Reduction (%)</label>
+                    <input type="number" id="healthReduction" value="30" min="0" max="80">
+                </div>
+                <div class="input-group">
+                    <label data-lang="heatDetection">Heat Detection Improve (%)</label>
+                    <input type="number" id="heatImprovement" value="50" min="0" max="90">
+                </div>
+                <div class="input-group">
+                    <label data-lang="laborSaved">Labor Hours Saved/month</label>
+                    <input type="number" id="laborSaved" value="40" min="0">
+                </div>
+            </div>
+
+            <!-- Health Costs -->
+            <div class="card" style="animation-delay: 0.4s;">
+                <div class="card-icon">+</div>
+                <h3 data-lang="healthCosts">Health & Treatment Costs</h3>
+                <div class="input-row">
+                    <div class="input-group">
+                        <label data-lang="mastitisCases">Mastitis Cases/Year</label>
+                        <input type="number" id="mastitisCases" value="21" min="0">
+                    </div>
+                    <div class="input-group">
+                        <label data-lang="mastitisCost">Cost per Case (₦)</label>
+                        <input type="number" id="mastitisCostPer" value="15000" min="1000">
+                    </div>
+                </div>
+                <div class="input-row">
+                    <div class="input-group">
+                        <label data-lang="vetCosts">Annual Vet (₦)</label>
+                        <input type="number" id="vetCosts" value="120000" min="0">
+                    </div>
+                    <div class="input-group">
+                        <label data-lang="otherHealth">Other Health (₦)</label>
+                        <input type="number" id="otherHealthCosts" value="80000" min="0">
+                    </div>
+                </div>
+                <div class="input-group full-width">
+                    <label data-lang="milkLossDays">Milk Withdrawal (days)</label>
+                    <input type="number" id="milkLossDays" value="6" min="1">
+                </div>
+            </div>
+
+            <!-- Reproduction Costs -->
+            <div class="card" style="animation-delay: 0.5s;">
+                <div class="card-icon">◎</div>
+                <h3 data-lang="reproductionCosts">Reproduction Management</h3>
+                <div class="input-group">
+                    <label data-lang="missedHeats">Missed Heats/Cow/Year</label>
+                    <input type="number" id="missedHeats" value="2" min="0" step="0.5">
+                </div>
+                <div class="input-group">
+                    <label data-lang="heatCost">Cost per Missed Heat (₦)</label>
+                    <input type="number" id="missedHeatCost" value="112500" min="0">
+                    <div class="info-text" data-lang="heatCostInfo">21 days delay cost</div>
+                </div>
+                <div class="input-group">
+                    <label data-lang="calvingInterval">Target Calving Interval</label>
+                    <input type="number" id="calvingInterval" value="365" min="300" max="500">
+                </div>
+            </div>
+
+            <!-- Labor Costs -->
+            <div class="card" style="animation-delay: 0.6s;">
+                <div class="card-icon">⧗</div>
+                <h3 data-lang="laborCosts">Labor Economics</h3>
+                <div class="input-group">
+                    <label data-lang="laborCostHour">Labor Cost/Hour (₦)</label>
+                    <input type="number" id="laborCostHour" value="500" min="100">
+                </div>
+                <div class="input-group">
+                    <label data-lang="currentLaborHours">Current Hours/Month</label>
+                    <input type="number" id="currentLaborHours" value="200" min="0">
+                </div>
+                <div class="input-group">
+                    <label data-lang="laborEfficiency">Efficiency Gain (%)</label>
+                    <input type="number" id="laborEfficiency" value="20" min="0" max="50">
+                </div>
+            </div>
+
+            <!-- Results Section -->
+            <div class="results">
+                <div class="results-header">
+                    <h2 data-lang="roiAnalysis">Return on Investment Analysis</h2>
+                </div>
+                
+                <div class="metrics-container">
+                    <div class="metric-card">
+                        <span class="metric-value" id="totalInvestment">₦0</span>
+                        <span class="metric-label" data-lang="totalInvestment">Total Investment</span>
+                    </div>
+                    <div class="metric-card">
+                        <span class="metric-value" id="monthlyPayment">₦0</span>
+                        <span class="metric-label" data-lang="monthlyPayment">Monthly Payment</span>
+                    </div>
+                    <div class="metric-card">
+                        <span class="metric-value" id="monthlySavings">₦0</span>
+                        <span class="metric-label" data-lang="monthlySavings">Monthly Savings</span>
+                    </div>
+                    <div class="metric-card">
+                        <span class="metric-value" id="netMonthly">₦0</span>
+                        <span class="metric-label" data-lang="netMonthly">Net Monthly</span>
+                    </div>
+                    <div class="metric-card">
+                        <span class="metric-value" id="paybackPeriod">0</span>
+                        <span class="metric-label" data-lang="paybackPeriod">Payback Period</span>
+                    </div>
+                    <div class="metric-card">
+                        <span class="metric-value" id="annualBenefit">₦0</span>
+                        <span class="metric-label" data-lang="annualBenefit">Annual Benefit</span>
+                    </div>
+                </div>
+                
+                <div class="roi-display">
+                    <div class="roi-subtitle" data-lang="returnOnInvestment">Return on Investment</div>
+                    <div class="roi-percentage" id="roiPercent">0%</div>
+                    
+                    <div class="roi-details">
+                        <div class="roi-detail">
+                            <div class="roi-detail-label" data-lang="breakEvenMilk">Break-even Milk Required</div>
+                            <div class="roi-detail-value" id="breakEvenMilk">0 L/cow/day</div>
+                        </div>
+                        <div class="roi-detail">
+                            <div class="roi-detail-label" data-lang="fiveYearReturn">5-Year Net Return</div>
+                            <div class="roi-detail-value" id="fiveYearReturn">₦0</div>
+                        </div>
+                        <div class="roi-detail">
+                            <div class="roi-detail-label" data-lang="irrLabel">Internal Rate of Return</div>
+                            <div class="roi-detail-value" id="irr">0%</div>
+                        </div>
+                        <div class="roi-detail">
+                            <div class="roi-detail-label" data-lang="npvLabel">Net Present Value</div>
+                            <div class="roi-detail-value" id="npv">₦0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const translations = {
+            en: {
+                title: "Dairy Sensor ROI Calculator",
+                subtitle: "Advanced Financial Analysis for Nigerian Dairy Farms",
+                farmSetup: "Farm Configuration",
+                numCows: "Number of Cows",
+                dailyYield: "Daily Yield (L/cow)",
+                yieldInfo: "Bunaji: ~1L, Crossbred: ~4.5L",
+                milkPrice: "Milk Price (₦/L)",
+                priceRange: "Market: ₦300-1,500",
+                exchangeRate: "Exchange Rate (₦/$)",
+                sensorInvestment: "Sensor Investment",
+                sensorCost: "Sensor Cost ($/unit)",
+                upfrontPayment: "Upfront Payment ($/unit)",
+                financingPeriod: "Financing Period (months)",
+                interestRate: "Interest Rate (%/year)",
+                expectedBenefits: "Expected Improvements",
+                yieldIncrease: "Yield Increase (%)",
+                healthReduction: "Health Cost Reduction (%)",
+                heatDetection: "Heat Detection Improve (%)",
+                laborSaved: "Labor Hours Saved/month",
+                healthCosts: "Health & Treatment Costs",
+                mastitisCases: "Mastitis Cases/Year",
+                mastitisCost: "Cost per Case (₦)",
+                vetCosts: "Annual Vet (₦)",
+                otherHealth: "Other Health (₦)",
+                milkLossDays: "Milk Withdrawal (days)",
+                reproductionCosts: "Reproduction Management",
+                missedHeats: "Missed Heats/Cow/Year",
+                heatCost: "Cost per Missed Heat (₦)",
+                heatCostInfo: "21 days delay cost",
+                calvingInterval: "Target Calving Interval",
+                laborCosts: "Labor Economics",
+                laborCostHour: "Labor Cost/Hour (₦)",
+                currentLaborHours: "Current Hours/Month",
+                laborEfficiency: "Efficiency Gain (%)",
+                roiAnalysis: "Return on Investment Analysis",
+                totalInvestment: "Total Investment",
+                monthlyPayment: "Monthly Payment",
+                monthlySavings: "Monthly Savings",
+                netMonthly: "Net Monthly",
+                paybackPeriod: "Payback Period",
+                annualBenefit: "Annual Benefit",
+                returnOnInvestment: "Return on Investment",
+                breakEvenMilk: "Break-even Milk Required",
+                fiveYearReturn: "5-Year Net Return",
+                irrLabel: "Internal Rate of Return",
+                npvLabel: "Net Present Value"
+            },
+            ha: {
+                title: "Ƙididdigar Riba na Sensoji",
+                subtitle: "Nazarin Kuɗi na Gonaki Kiwo a Najeriya",
+                farmSetup: "Tsarin Gona",
+                numCows: "Adadin Shanu",
+                dailyYield: "Nono na Rana (L/saniya)",
+                yieldInfo: "Bunaji: ~1L, Gauraki: ~4.5L",
+                milkPrice: "Farashin Nono (₦/L)",
+                priceRange: "Kasuwa: ₦300-1,500",
+                exchangeRate: "Canjin Kuɗi (₦/$)",
+                sensorInvestment: "Jarin Sensoji",
+                sensorCost: "Farashin Senso ($/ɗaya)",
+                upfrontPayment: "Biyan Farko ($/ɗaya)",
+                financingPeriod: "Lokacin Biya (watanni)",
+                interestRate: "Ruwa (%/shekara)",
+                expectedBenefits: "Ci Gaban da Ake Tsammani",
+                yieldIncrease: "Ƙarin Nono (%)",
+                healthReduction: "Rage Kuɗin Lafiya (%)",
+                heatDetection: "Ganin Buƙata (%)",
+                laborSaved: "Rage Aikin Sa'o'i/wata",
+                healthCosts: "Kuɗin Lafiya da Magani",
+                mastitisCases: "Ciwon Nono/Shekara",
+                mastitisCost: "Kuɗin Kowace Cuta (₦)",
+                vetCosts: "Likitan Dabbobi/Shekara (₦)",
+                otherHealth: "Sauran Lafiya (₦)",
+                milkLossDays: "Kwanakin Hana Nono",
+                reproductionCosts: "Gudanar da Haihuwa",
+                missedHeats: "Rashin Buƙata/Saniya/Shekara",
+                heatCost: "Kuɗin Rashin Buƙata (₦)",
+                heatCostInfo: "Kuɗin jinkiri na kwana 21",
+                calvingInterval: "Tsakanin Haihuwa",
+                laborCosts: "Kuɗin Ma'aikata",
+                laborCostHour: "Kuɗin Sa'a (₦)",
+                currentLaborHours: "Sa'o'i/Wata Yanzu",
+                laborEfficiency: "Inganta Aiki (%)",
+                roiAnalysis: "Nazarin Dawowar Jari",
+                totalInvestment: "Jimlar Jari",
+                monthlyPayment: "Biyan Wata",
+                monthlySavings: "Ajiyar Wata",
+                netMonthly: "Ribar Wata",
+                paybackPeriod: "Lokacin Dawowa",
+                annualBenefit: "Ribar Shekara",
+                returnOnInvestment: "Dawowar Jari",
+                breakEvenMilk: "Nono da Ake Buƙata",
+                fiveYearReturn: "Ribar Shekara 5",
+                irrLabel: "Dawowar Ciki",
+                npvLabel: "Ƙimar Yanzu"
+            },
+            yo: {
+                title: "Ìṣirò Èrè Sensọ",
+                subtitle: "Ìtúpalẹ̀ Owó fún Oko Ẹran Nàìjíríà",
+                farmSetup: "Ètò Oko",
+                numCows: "Iye Màlúù",
+                dailyYield: "Wàrà Ọjọ́ (L/màlúù)",
+                yieldInfo: "Bunaji: ~1L, Àjàkú: ~4.5L",
+                milkPrice: "Iye Wàrà (₦/L)",
+                priceRange: "Ọjà: ₦300-1,500",
+                exchangeRate: "Pàṣípààrọ̀ (₦/$)",
+                sensorInvestment: "Ìdókòwò Sensọ",
+                sensorCost: "Iye Sensọ ($/ọ̀kan)",
+                upfrontPayment: "Ìsanwó Àkọ́kọ́ ($/ọ̀kan)",
+                financingPeriod: "Àkókò Ìsanwó (oṣù)",
+                interestRate: "Èlé (%/ọdún)",
+                expectedBenefits: "Ìlọsíwájú tí a Retí",
+                yieldIncrease: "Àfikún Wàrà (%)",
+                healthReduction: "Ìdínkù Owó Ìlera (%)",
+                heatDetection: "Ìmúdára Ríran (%)",
+                laborSaved: "Wákàtí Iṣẹ́ tí a Fipamọ́/oṣù",
+                healthCosts: "Owó Ìlera àti Ìtọ́jú",
+                mastitisCases: "Àìsàn Ọmú/Ọdún",
+                mastitisCost: "Owó Àìsàn Kọ̀ọ̀kan (₦)",
+                vetCosts: "Oníṣègùn Ẹran/Ọdún (₦)",
+                otherHealth: "Ìlera Mìíràn (₦)",
+                milkLossDays: "Ọjọ́ Ìdádúró Wàrà",
+                reproductionCosts: "Ìṣàkóso Ìbímọ",
+                missedHeats: "Àìríran/Màlúù/Ọdún",
+                heatCost: "Owó Àìríran (₦)",
+                heatCostInfo: "Owó ìdádúró ọjọ́ 21",
+                calvingInterval: "Ààrin Ìbímọ",
+                laborCosts: "Ètò Owó Òṣìṣẹ́",
+                laborCostHour: "Owó Wákàtí (₦)",
+                currentLaborHours: "Wákàtí/Oṣù Lọ́wọ́lọ́wọ́",
+                laborEfficiency: "Ìmúdára Iṣẹ́ (%)",
+                roiAnalysis: "Ìtúpalẹ̀ Èrè Ìdókòwò",
+                totalInvestment: "Gbogbo Ìdókòwò",
+                monthlyPayment: "Ìsanwó Oṣooṣù",
+                monthlySavings: "Ìfipamọ́ Oṣooṣù",
+                netMonthly: "Èrè Oṣooṣù",
+                paybackPeriod: "Àkókò Ìpadàbọ̀",
+                annualBenefit: "Èrè Ọdún",
+                returnOnInvestment: "Èrè lórí Ìdókòwò",
+                breakEvenMilk: "Wàrà tí a Nílò",
+                fiveYearReturn: "Èrè Ọdún Márùn-ún",
+                irrLabel: "Èrè Inú",
+                npvLabel: "Iye Lọ́wọ́lọ́wọ́"
+            },
+            ig: {
+                title: "Ngụkọ Uru Sensọ",
+                subtitle: "Nyocha Ego maka Ugbo Anụ Naịjirịa",
+                farmSetup: "Nhazi Ugbo",
+                numCows: "Ọnụọgụ Ehi",
+                dailyYield: "Mmiri Ara Ụbọchị (L/ehi)",
+                yieldInfo: "Bunaji: ~1L, Ngwakọ: ~4.5L",
+                milkPrice: "Ọnụahịa Mmiri Ara (₦/L)",
+                priceRange: "Ahịa: ₦300-1,500",
+                exchangeRate: "Mgbanwe Ego (₦/$)",
+                sensorInvestment: "Itinye Ego Sensọ",
+                sensorCost: "Ọnụahịa Sensọ ($/otu)",
+                upfrontPayment: "Ụgwọ Mbụ ($/otu)",
+                financingPeriod: "Oge Ịkwụ Ụgwọ (ọnwa)",
+                interestRate: "Ọmụrụ Nwa (%/afọ)",
+                expectedBenefits: "Mmụba A tụrụ Anya",
+                yieldIncrease: "Mmụba Mmiri Ara (%)",
+                healthReduction: "Mbelata Ụgwọ Ahụike (%)",
+                heatDetection: "Nkwalite Ịchọpụta Ọkụ (%)",
+                laborSaved: "Awa Ọrụ Echekwara/ọnwa",
+                healthCosts: "Ụgwọ Ahụike na Ọgwụgwọ",
+                mastitisCases: "Ọrịa Ara/Afọ",
+                mastitisCost: "Ụgwọ Ọrịa Nke Ọbụla (₦)",
+                vetCosts: "Dọkịta Anụmanụ/Afọ (₦)",
+                otherHealth: "Ahụike Ndị Ọzọ (₦)",
+                milkLossDays: "Ụbọchị Nkwụsị Mmiri Ara",
+                reproductionCosts: "Njikwa Ọmụmụ",
+                missedHeats: "Ọkụ Aghaghị/Ehi/Afọ",
+                heatCost: "Ụgwọ Ọkụ Aghaghị (₦)",
+                heatCostInfo: "Ụgwọ igbu oge ụbọchị 21",
+                calvingInterval: "Oge Ịmụ Nwa",
+                laborCosts: "Akụnụba Ọrụ",
+                laborCostHour: "Ụgwọ Awa (₦)",
+                currentLaborHours: "Awa/Ọnwa Ugbu a",
+                laborEfficiency: "Nkwalite Ọrụ (%)",
+                roiAnalysis: "Nyocha Nloghachi Ego",
+                totalInvestment: "Mkpokọta Ego",
+                monthlyPayment: "Ụgwọ Ọnwa",
+                monthlySavings: "Nchekwa Ọnwa",
+                netMonthly: "Uru Ọnwa",
+                paybackPeriod: "Oge Nloghachi",
+                annualBenefit: "Uru Afọ",
+                returnOnInvestment: "Nloghachi na Itinye Ego",
+                breakEvenMilk: "Mmiri Ara A chọrọ",
+                fiveYearReturn: "Uru Afọ Ise",
+                irrLabel: "Nloghachi Ime",
+                npvLabel: "Uru Ugbu a"
+            },
+            ff: {
+                title: "Hiisorde Njuɓɓudi Sensoji",
+                subtitle: "Ñeydagol Njaɓu ngam Gese Najeriya",
+                farmSetup: "Teeltagol Huunde",
+                numCows: "Limoore Na'i",
+                dailyYield: "Kosam Ñalawma (L/nagge)",
+                yieldInfo: "Bunaji: ~1L, Baleeji: ~4.5L",
+                milkPrice: "Njowdi Kosam (₦/L)",
+                priceRange: "Luumo: ₦300-1,500",
+                exchangeRate: "Waylagol Ceede (₦/$)",
+                sensorInvestment: "Doole Sensoji",
+                sensorCost: "Njowdi Senso ($/gooto)",
+                upfrontPayment: "Yoɓde Gadane ($/gooto)",
+                financingPeriod: "Sahaa Yoɓde (leɓɓe)",
+                interestRate: "Maɓɓe (%/hitaande)",
+                expectedBenefits: "Ɓeydagol Tiimtangol",
+                yieldIncrease: "Ɓeydol Kosam (%)",
+                healthReduction: "Faytugol Njowdi Cellal (%)",
+                heatDetection: "Ɓeydagol Yiygol Leeɗe (%)",
+                laborSaved: "Waktuuji Golle Danndaaɗi/lewru",
+                healthCosts: "Njowdi Cellal e Lekki",
+                mastitisCases: "Nyawu Endu/Hitaande",
+                mastitisCost: "Njowdi Nyawu Kala (₦)",
+                vetCosts: "Cafroowo/Hitaande (₦)",
+                otherHealth: "Cellal Goɗɗi (₦)",
+                milkLossDays: "Balɗe Darnde Kosam",
+                reproductionCosts: "Toppitogol Jibineede",
+                missedHeats: "Leeɗe Majjuɗe/Nagge/Hitaande",
+                heatCost: "Njowdi Leeɗe Majjuɗe (₦)",
+                heatCostInfo: "Njowdi ɓamtaare balɗe 21",
+                calvingInterval: "Hakke Jibineede",
+                laborCosts: "Faggudu Golle",
+                laborCostHour: "Njowdi Waktu (₦)",
+                currentLaborHours: "Waktuuji/Lewru Jooni",
+                laborEfficiency: "Moƴƴinde Golle (%)",
+                roiAnalysis: "Ñeydagol Artirde Doole",
+                totalInvestment: "Doole Fuu",
+                monthlyPayment: "Yoɓde Lewru",
+                monthlySavings: "Dannde Lewru",
+                netMonthly: "Ɓure Lewru",
+                paybackPeriod: "Sahaa Artirde",
+                annualBenefit: "Ɓure Hitaande",
+                returnOnInvestment: "Artirde e Doole",
+                breakEvenMilk: "Kosam Soklateeɗo",
+                fiveYearReturn: "Ɓure Duuɓi Jowi",
+                irrLabel: "Artirde Nder",
+                npvLabel: "Njowdi Jooni"
+            }
+        };
+
+        let currentLanguage = 'en';
+
+        function setLanguage(lang) {
+            currentLanguage = lang;
+            document.querySelectorAll('.lang-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            document.querySelectorAll('[data-lang]').forEach(element => {
+                const key = element.getAttribute('data-lang');
+                if (translations[lang][key]) {
+                    element.textContent = translations[lang][key];
+                }
+            });
+        }
+
+        function calculate() {
+            // Get all inputs
+            const numCows = parseFloat(document.getElementById('numCows').value) || 60;
+            const dailyYield = parseFloat(document.getElementById('dailyYield').value) || 4.5;
+            const milkPrice = parseFloat(document.getElementById('milkPrice').value) || 600;
+            const exchangeRate = parseFloat(document.getElementById('exchangeRate').value) || 1530;
+            
+            // Sensor costs
+            const sensorCostUSD = parseFloat(document.getElementById('sensorCost').value) || 500;
+            const upfrontUSD = parseFloat(document.getElementById('upfrontPayment').value) || 100;
+            const financingMonths = parseFloat(document.getElementById('financingMonths').value) || 36;
+            const interestRate = (parseFloat(document.getElementById('interestRate').value) || 0) / 100 / 12;
+            
+            // Improvements
+            const yieldIncrease = (parseFloat(document.getElementById('yieldIncrease').value) || 10) / 100;
+            const healthReduction = (parseFloat(document.getElementById('healthReduction').value) || 30) / 100;
+            const heatImprovement = (parseFloat(document.getElementById('heatImprovement').value) || 50) / 100;
+            const laborSaved = parseFloat(document.getElementById('laborSaved').value) || 40;
+            const laborEfficiency = (parseFloat(document.getElementById('laborEfficiency').value) || 20) / 100;
+            
+            // Current costs
+            const mastitisCases = parseFloat(document.getElementById('mastitisCases').value) || 21;
+            const mastitisCostPer = parseFloat(document.getElementById('mastitisCostPer').value) || 15000;
+            const vetCosts = parseFloat(document.getElementById('vetCosts').value) || 120000;
+            const otherHealthCosts = parseFloat(document.getElementById('otherHealthCosts').value) || 80000;
+            const missedHeats = parseFloat(document.getElementById('missedHeats').value) || 2;
+            const missedHeatCost = parseFloat(document.getElementById('missedHeatCost').value) || 112500;
+            const laborCostHour = parseFloat(document.getElementById('laborCostHour').value) || 500;
+            const milkLossDays = parseFloat(document.getElementById('milkLossDays').value) || 6;
+            const currentLaborHours = parseFloat(document.getElementById('currentLaborHours').value) || 200;
+            
+            // Calculate investment
+            const totalInvestmentNGN = sensorCostUSD * numCows * exchangeRate;
+            const upfrontNGN = upfrontUSD * numCows * exchangeRate;
+            const financedAmount = (sensorCostUSD - upfrontUSD) * numCows * exchangeRate;
+            
+            // Monthly payment with interest
+            let monthlyPaymentNGN;
+            if (interestRate > 0) {
+                monthlyPaymentNGN = financedAmount * (interestRate * Math.pow(1 + interestRate, financingMonths)) / 
+                                   (Math.pow(1 + interestRate, financingMonths) - 1);
+            } else {
+                monthlyPaymentNGN = financedAmount / financingMonths;
+            }
+            
+            // Calculate benefits
+            const annualHealthCosts = (mastitisCases * mastitisCostPer) + vetCosts + otherHealthCosts;
+            const healthSavingsAnnual = annualHealthCosts * healthReduction;
+            const milkLossPreventionAnnual = mastitisCases * healthReduction * milkLossDays * dailyYield * milkPrice;
+            const reproSavingsAnnual = numCows * missedHeats * missedHeatCost * heatImprovement;
+            const additionalMilkDaily = numCows * dailyYield * yieldIncrease;
+            const productionIncreaseAnnual = additionalMilkDaily * 365 * milkPrice;
+            const laborSavingsMonthly = (laborSaved + (currentLaborHours * laborEfficiency)) * laborCostHour;
+            const laborSavingsAnnual = laborSavingsMonthly * 12;
+            
+            // Total benefits
+            const totalAnnualBenefits = healthSavingsAnnual + milkLossPreventionAnnual + 
+                                       reproSavingsAnnual + productionIncreaseAnnual + laborSavingsAnnual;
+            const totalMonthlyBenefits = totalAnnualBenefits / 12;
+            
+            // Net calculations
+            const netMonthly = totalMonthlyBenefits - monthlyPaymentNGN;
+            const annualROI = monthlyPaymentNGN > 0 ? ((totalAnnualBenefits - (monthlyPaymentNGN * 12)) / (monthlyPaymentNGN * 12)) * 100 : 0;
+            
+            // Payback period
+            let paybackMonths;
+            if (netMonthly <= 0) {
+                paybackMonths = "Never";
+            } else {
+                paybackMonths = Math.ceil(upfrontNGN / netMonthly);
+                if (paybackMonths > 120) {
+                    paybackMonths = ">10 years";
+                } else {
+                    paybackMonths = paybackMonths + " months";
+                }
+            }
+            
+            // Break-even milk
+            const breakEvenMilk = (monthlyPaymentNGN / 30) / (milkPrice * numCows);
+            
+            // 5-year calculations
+            const totalPaidOver5Years = upfrontNGN + Math.min(monthlyPaymentNGN * financingMonths, monthlyPaymentNGN * 60);
+            const totalBenefits5Years = totalAnnualBenefits * 5;
+            const net5Years = totalBenefits5Years - totalPaidOver5Years;
+            
+            // NPV calculation (simplified, 10% discount rate)
+            const discountRate = 0.10;
+            let npv = -upfrontNGN;
+            for (let year = 1; year <= 5; year++) {
+                const annualCashFlow = totalAnnualBenefits - (year <= financingMonths/12 ? monthlyPaymentNGN * 12 : 0);
+                npv += annualCashFlow / Math.pow(1 + discountRate, year);
+            }
+            
+            // Update display
+            document.getElementById('totalInvestment').textContent = formatCurrency(totalInvestmentNGN);
+            document.getElementById('monthlyPayment').textContent = formatCurrency(monthlyPaymentNGN);
+            document.getElementById('monthlySavings').textContent = formatCurrency(totalMonthlyBenefits);
+            document.getElementById('netMonthly').textContent = formatCurrency(netMonthly);
+            document.getElementById('netMonthly').className = netMonthly >= 0 ? 'metric-value positive' : 'metric-value negative';
+            document.getElementById('annualBenefit').textContent = formatCurrency(totalAnnualBenefits);
+            document.getElementById('paybackPeriod').textContent = paybackMonths;
+            
+            document.getElementById('roiPercent').textContent = annualROI.toFixed(1) + '%';
+            document.getElementById('breakEvenMilk').textContent = breakEvenMilk.toFixed(2) + ' L/cow/day';
+            document.getElementById('fiveYearReturn').textContent = formatCurrency(net5Years);
+            document.getElementById('fiveYearReturn').className = net5Years >= 0 ? 'roi-detail-value positive' : 'roi-detail-value negative';
+            
+            // Simplified IRR (approximate)
+            const irr = annualROI > 0 ? (Math.pow(net5Years / totalInvestmentNGN + 1, 1/5) - 1) * 100 : 0;
+            document.getElementById('irr').textContent = irr.toFixed(1) + '%';
+            document.getElementById('npv').textContent = formatCurrency(npv);
+            document.getElementById('npv').className = npv >= 0 ? 'roi-detail-value positive' : 'roi-detail-value negative';
+        }
+        
+        function formatCurrency(amount) {
+            return new Intl.NumberFormat('en-NG', {
+                style: 'currency',
+                currency: 'NGN',
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0
+            }).format(amount);
+        }
+        
+        // Add event listeners
+        document.querySelectorAll('input').forEach(input => {
+            input.addEventListener('input', calculate);
+        });
+        
+        // Validate upfront payment
+        document.getElementById('upfrontPayment').addEventListener('input', function() {
+            const sensorCost = parseFloat(document.getElementById('sensorCost').value) || 500;
+            if (parseFloat(this.value) > sensorCost) {
+                this.value = sensorCost;
+            }
+        });
+        
+        // Initial calculation
+        calculate();
+    </script>
+</body>
+</html>
